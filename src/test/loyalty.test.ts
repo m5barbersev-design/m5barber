@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fillMessage, needsReminder } from "@/lib/loyalty";
+import { fillMessage, needsReminder, reminderLabel } from "@/lib/loyalty";
 import { normalizePhone, phoneCandidates } from "@/lib/phone";
 
 const now = new Date("2026-12-18T12:00:00Z");
@@ -16,6 +16,34 @@ describe("relance après 15 jours sans visite", () => {
   it("relance un client inscrit mais jamais venu depuis 15 jours", () => {
     expect(needsReminder({ last_visit_at: null, created_at: daysAgo(20) }, 15, now)).toBe(true);
     expect(needsReminder({ last_visit_at: null, created_at: daysAgo(3) }, 15, now)).toBe(false);
+  });
+});
+
+describe("suivi des relances déjà envoyées", () => {
+  const absent = { last_visit_at: daysAgo(20), created_at: daysAgo(90) };
+  it("ne propose pas deux fois la relance pour la même absence", () => {
+    expect(needsReminder({ ...absent, last_reminder_at: daysAgo(2), reminder_count: 1 }, 15, now)).toBe(false);
+  });
+  it("propose une seconde relance 3 jours après la première", () => {
+    expect(needsReminder({ ...absent, last_reminder_at: daysAgo(3), reminder_count: 1 }, 15, now)).toBe(true);
+  });
+  it("ne propose plus rien après la seconde relance", () => {
+    const old = { last_visit_at: daysAgo(200), created_at: daysAgo(300) };
+    expect(needsReminder({ ...old, last_reminder_at: daysAgo(3), reminder_count: 2 }, 15, now)).toBe(false);
+    expect(needsReminder({ ...old, last_reminder_at: daysAgo(120), reminder_count: 2 }, 15, now)).toBe(false);
+  });
+  it("repart de zéro quand le client est revenu depuis la relance", () => {
+    const back = { last_visit_at: daysAgo(16), created_at: daysAgo(90), last_reminder_at: daysAgo(30), reminder_count: 2 };
+    expect(needsReminder(back, 15, now)).toBe(true);
+    expect(reminderLabel(back, now)).toBeNull();
+  });
+  it("affiche depuis quand le client a été relancé", () => {
+    expect(reminderLabel({ ...absent, last_reminder_at: daysAgo(3), reminder_count: 1 }, now)).toBe("Relancé il y a 3 j");
+    expect(reminderLabel({ ...absent, last_reminder_at: daysAgo(0), reminder_count: 1 }, now)).toBe("Relancé aujourd'hui");
+    expect(reminderLabel({ ...absent, last_reminder_at: daysAgo(1), reminder_count: 2 }, now)).toBe(
+      "Relancé 2 fois · dernière il y a 1 j",
+    );
+    expect(reminderLabel(absent, now)).toBeNull();
   });
 });
 

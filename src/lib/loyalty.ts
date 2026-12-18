@@ -5,17 +5,55 @@ export function daysSince(dateIso: string | null, now: Date): number | null {
   return Math.floor((now.getTime() - new Date(dateIso).getTime()) / DAY_MS);
 }
 
+type ReminderFields = {
+  last_visit_at: string | null;
+  created_at: string;
+  last_reminder_at?: string | null;
+  reminder_count?: number;
+};
+
+/** A second reminder is offered this many days after the first; none after that. */
+export const SECOND_REMINDER_DAYS = 3;
+export const MAX_REMINDERS = 2;
+
+/** Reminders already sent for the current absence. */
+export function remindersSent(customer: ReminderFields): number {
+  return remindedSinceVisit(customer) ? Math.max(customer.reminder_count ?? 1, 1) : 0;
+}
+
+/** True once a reminder was sent after the last visit (or sign-up for someone who never came). */
+export function remindedSinceVisit(customer: ReminderFields): boolean {
+  if (!customer.last_reminder_at) return false;
+  const since = customer.last_visit_at ?? customer.created_at;
+  return new Date(customer.last_reminder_at).getTime() > new Date(since).getTime();
+}
+
+/** Days without a visit, counted from sign-up for someone who never came. */
+export function daysAbsent(customer: ReminderFields, now: Date): number {
+  return daysSince(customer.last_visit_at ?? customer.created_at, now) ?? 0;
+}
+
 /**
- * A customer is due a reminder once the salon's delay has passed since the
- * last visit, or since sign-up for someone who never came.
+ * A customer is due a first reminder once the salon's delay has passed since
+ * the last visit (or since sign-up for someone who never came), a second one
+ * a few days after the first, and nothing more until they come back.
  */
-export function needsReminder(
-  customer: { last_visit_at: string | null; created_at: string },
-  reminderDays: number,
-  now: Date,
-): boolean {
-  const days = daysSince(customer.last_visit_at ?? customer.created_at, now);
-  return days !== null && days >= reminderDays;
+export function needsReminder(customer: ReminderFields, reminderDays: number, now: Date): boolean {
+  if (daysAbsent(customer, now) < reminderDays) return false;
+  const sent = remindersSent(customer);
+  if (sent === 0) return true;
+  if (sent >= MAX_REMINDERS) return false;
+  const sinceReminder = daysSince(customer.last_reminder_at ?? null, now);
+  return sinceReminder !== null && sinceReminder >= SECOND_REMINDER_DAYS;
+}
+
+/** "Relancé il y a 3 j" for reminders sent since the last visit, otherwise null. */
+export function reminderLabel(customer: ReminderFields, now: Date): string | null {
+  const sent = remindersSent(customer);
+  if (sent === 0) return null;
+  const days = daysSince(customer.last_reminder_at ?? null, now) ?? 0;
+  const when = days <= 0 ? "aujourd'hui" : `il y a ${days} j`;
+  return sent === 1 ? `Relancé ${when}` : `Relancé ${sent} fois · dernière ${when}`;
 }
 
 /** Start of the period before which a customer is due a reminder. */

@@ -3,7 +3,7 @@ import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 
-import { reminderCutoff } from "./loyalty";
+import { MAX_REMINDERS, SECOND_REMINDER_DAYS, reminderCutoff } from "./loyalty";
 
 // Salon-space reads: they run in the browser as the signed-in manager, and
 // the database only answers accounts that hold the admin role.
@@ -13,9 +13,16 @@ export type Settings = Tables<"settings">;
 export type Visit = Tables<"visits">;
 export type AdminTab = "clients" | "relance";
 
-function dueFilter(reminderDays: number): string {
-  const cutoff = reminderCutoff(reminderDays, new Date());
-  return `last_visit_at.lt."${cutoff}",and(last_visit_at.is.null,created_at.lt."${cutoff}")`;
+// Both conditions must hold: absent long enough, and either not reminded for
+// this absence or waiting for the second and last reminder.
+function dueFilters(reminderDays: number): [string, string] {
+  const now = new Date();
+  const cutoff = reminderCutoff(reminderDays, now);
+  const secondCutoff = reminderCutoff(SECOND_REMINDER_DAYS, now);
+  return [
+    `last_visit_at.lt."${cutoff}",and(last_visit_at.is.null,created_at.lt."${cutoff}")`,
+    `reminded_since_visit.is.false,and(reminder_count.lt.${MAX_REMINDERS},last_reminder_at.lt."${secondCutoff}")`,
+  ];
 }
 
 export const settingsQuery = queryOptions({
@@ -41,8 +48,10 @@ export const customersQuery = (q: string, tab: AdminTab, reminderDays: number) =
         query = query.or(clauses.join(","));
       }
       if (tab === "relance") {
+        const [absent, notReminded] = dueFilters(reminderDays);
         query = query
-          .or(dueFilter(reminderDays))
+          .or(absent)
+          .or(notReminded)
           .order("last_visit_at", { ascending: true, nullsFirst: false })
           .order("id");
       } else {
@@ -62,9 +71,10 @@ export const statsQuery = (reminderDays: number) =>
     queryFn: async (): Promise<Stats> => {
       const count = () => supabase.from("customers").select("id", { count: "exact", head: true });
       const since = reminderCutoff(30, new Date());
+      const [absent, notReminded] = dueFilters(reminderDays);
       const [all, due, referrals, visits] = await Promise.all([
         count(),
-        count().or(dueFilter(reminderDays)),
+        count().or(absent).or(notReminded),
         count().not("referred_by", "is", null),
         supabase
           .from("visits")

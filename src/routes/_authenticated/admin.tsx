@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { Gift, LogOut, MessageCircle, Plus, Search, Send, Settings as SettingsIcon, UserPlus } from "lucide-react";
+import { CheckCheck, Gift, LogOut, MessageCircle, Plus, Search, Send, Settings as SettingsIcon, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -38,7 +38,15 @@ import {
   type Customer,
   type Settings,
 } from "@/lib/admin";
-import { fillMessage, lastVisitLabel, needsReminder, whatsappLink } from "@/lib/loyalty";
+import {
+  daysAbsent,
+  fillMessage,
+  lastVisitLabel,
+  needsReminder,
+  reminderLabel,
+  remindersSent,
+  whatsappLink,
+} from "@/lib/loyalty";
 import { isValidPhone, normalizePhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 
@@ -155,6 +163,37 @@ function AdminPage() {
     onError: (e) => toast.error(errorText(e)),
   });
 
+  // Records each time the manager opens WhatsApp to remind a customer, so the
+  // same customer is not offered again before the second reminder is due.
+  const unremind = useMutation({
+    mutationFn: async (c: Customer) => {
+      const { error } = await supabase
+        .from("customers")
+        .update({ last_reminder_at: c.last_reminder_at, reminder_count: c.reminder_count })
+        .eq("id", c.id);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => {
+      toast.success("Relance annulée");
+      void refresh();
+    },
+    onError: (e) => toast.error(errorText(e)),
+  });
+  const remind = useMutation({
+    mutationFn: async (c: Customer) => {
+      const { error } = await supabase.rpc("mark_reminded", { _customer_id: c.id });
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: (_r, c) => {
+      void refresh();
+      toast.success(`Relance notée pour ${c.first_name}`, {
+        duration: 8000,
+        action: { label: "Annuler", onClick: () => unremind.mutate(c) },
+      });
+    },
+    onError: (e) => toast.error(errorText(e)),
+  });
+
   const list = customers.data ?? [];
   const selected = list.find((c) => c.id === selectedId) ?? null;
   const now = new Date();
@@ -247,6 +286,7 @@ function AdminPage() {
                 })
               }
               onOpen={() => setSelectedId(c.id)}
+              onRemind={() => remind.mutate(c)}
             />
           ))}
         </ul>
@@ -344,6 +384,7 @@ function CustomerRow({
   onStamp,
   onRedeem,
   onOpen,
+  onRemind,
 }: {
   customer: Customer;
   settings: Settings;
@@ -352,8 +393,11 @@ function CustomerRow({
   onStamp: () => void;
   onRedeem: () => void;
   onOpen: () => void;
+  onRemind: () => void;
 }) {
+  const overdue = daysAbsent(c, now) >= settings.reminder_days;
   const due = needsReminder(c, settings.reminder_days, now);
+  const reminded = reminderLabel(c, now);
   const cardLink = `${window.location.origin}/carte/${c.card_code}`;
   const cardText = `Salut ${c.first_name}, voici ta carte de fidélité ${settings.salon_name} : ${cardLink}`;
   return (
@@ -361,7 +405,9 @@ function CustomerRow({
       <button type="button" onClick={onOpen} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-3 text-left">
         <div className="min-w-0">
           <p className="truncate text-lg font-bold">{c.first_name}</p>
-          <p className="truncate text-sm text-muted-foreground">{lastVisitLabel(c, now)}</p>
+          <p className={cn("truncate text-sm text-muted-foreground", overdue && "font-semibold text-destructive")}>
+            {lastVisitLabel(c, now)}
+          </p>
         </div>
         <p className="shrink-0 font-display text-3xl leading-none text-primary">
           {c.stamps}
@@ -372,6 +418,12 @@ function CustomerRow({
         <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-2.5 py-1 text-xs font-semibold text-primary">
           <Gift className="size-3.5" aria-hidden="true" />
           {c.rewards > 1 ? `${c.rewards} coupes offertes` : "1 coupe offerte"}
+        </p>
+      ) : null}
+      {reminded ? (
+        <p className="mt-2 mr-2 inline-flex items-center gap-1.5 rounded-full bg-whatsapp/15 px-2.5 py-1 text-xs font-semibold text-whatsapp">
+          <CheckCheck className="size-3.5" aria-hidden="true" />
+          {reminded}
         </p>
       ) : null}
       <div className="mt-3 flex flex-wrap gap-2">
@@ -386,14 +438,19 @@ function CustomerRow({
           </Button>
         ) : null}
         {due ? (
-          <Button asChild className="h-11 bg-whatsapp text-whatsapp-foreground hover:bg-whatsapp/90">
+          <Button
+            asChild
+            variant="secondary"
+            className="h-11 bg-whatsapp font-semibold text-whatsapp-foreground hover:bg-whatsapp/90"
+          >
             <a
               href={whatsappLink(c.phone, fillMessage(settings.reminder_message, c.first_name))}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={onRemind}
             >
               <MessageCircle />
-              Relancer
+              {remindersSent(c) > 0 ? "2e relance" : "Relancer"}
             </a>
           </Button>
         ) : null}

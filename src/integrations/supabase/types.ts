@@ -20,10 +20,13 @@ export type Database = {
           created_at: string
           first_name: string
           id: string
+          last_reminder_at: string | null
           last_visit_at: string | null
           phone: string
           referral_code: string
           referred_by: string | null
+          reminded_since_visit: boolean | null
+          reminder_count: number
           rewards: number
           stamps: number
         }
@@ -33,10 +36,13 @@ export type Database = {
           created_at?: string
           first_name: string
           id?: string
+          last_reminder_at?: string | null
           last_visit_at?: string | null
           phone: string
           referral_code: string
           referred_by?: string | null
+          reminded_since_visit?: never
+          reminder_count?: number
           rewards?: number
           stamps?: number
         }
@@ -45,10 +51,13 @@ export type Database = {
           created_at?: string
           first_name?: string
           id?: string
+          last_reminder_at?: string | null
           last_visit_at?: string | null
           phone?: string
           referral_code?: string
           referred_by?: string | null
+          reminded_since_visit?: never
+          reminder_count?: number
           rewards?: number
           stamps?: number
         }
@@ -177,10 +186,13 @@ export type Database = {
           created_at: string
           first_name: string
           id: string
+          last_reminder_at: string | null
           last_visit_at: string | null
           phone: string
           referral_code: string
           referred_by: string | null
+          reminded_since_visit: boolean | null
+          reminder_count: number
           rewards: number
           stamps: number
         }
@@ -203,6 +215,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      mark_reminded: { Args: { _customer_id: string }; Returns: Json }
       redeem_reward: { Args: { _customer_id: string }; Returns: Json }
       uncredit_stamps: {
         Args: { _customer_id: string; _n: number; _required: number }
