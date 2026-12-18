@@ -1,0 +1,110 @@
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
+
+import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
+
+import { reminderCutoff } from "./loyalty";
+
+// Salon-space reads: they run in the browser as the signed-in manager, and
+// the database only answers accounts that hold the admin role.
+
+export type Customer = Tables<"customers">;
+export type Settings = Tables<"settings">;
+export type Visit = Tables<"visits">;
+export type AdminTab = "clients" | "relance";
+
+function dueFilter(reminderDays: number): string {
+  const cutoff = reminderCutoff(reminderDays, new Date());
+  return `last_visit_at.lt."${cutoff}",and(last_visit_at.is.null,created_at.lt."${cutoff}")`;
+}
+
+export const settingsQuery = queryOptions({
+  queryKey: ["admin", "settings"],
+  queryFn: async (): Promise<Settings> => {
+    const { data, error } = await supabase.from("settings").select("*").limit(1).single();
+    if (error) throw new Error(error.message);
+    return data;
+  },
+});
+
+export const customersQuery = (q: string, tab: AdminTab, reminderDays: number) =>
+  queryOptions({
+    queryKey: ["admin", "customers", { q, tab, reminderDays }],
+    placeholderData: keepPreviousData,
+    queryFn: async (): Promise<Customer[]> => {
+      let query = supabase.from("customers").select("*");
+      const safe = q.replace(/[,()"%*\\]/g, " ").trim();
+      if (safe) {
+        const clauses = [`first_name.ilike."%${safe}%"`, `card_code.ilike."%${safe}%"`];
+        const digits = safe.replace(/\D/g, "");
+        if (digits.length >= 2) clauses.push(`phone.ilike."%${digits}%"`);
+        query = query.or(clauses.join(","));
+      }
+      if (tab === "relance") {
+        query = query
+          .or(dueFilter(reminderDays))
+          .order("last_visit_at", { ascending: true, nullsFirst: false })
+          .order("id");
+      } else {
+        query = query.order("created_at", { ascending: false }).order("id");
+      }
+      const { data, error } = await query.limit(200);
+      if (error) throw new Error(error.message);
+      return data;
+    },
+  });
+
+export type Stats = { customers: number; due: number; referrals: number; visits30: number };
+
+export const statsQuery = (reminderDays: number) =>
+  queryOptions({
+    queryKey: ["admin", "stats", reminderDays],
+    queryFn: async (): Promise<Stats> => {
+      const count = () => supabase.from("customers").select("id", { count: "exact", head: true });
+      const since = reminderCutoff(30, new Date());
+      const [all, due, referrals, visits] = await Promise.all([
+        count(),
+        count().or(dueFilter(reminderDays)),
+        count().not("referred_by", "is", null),
+        supabase
+          .from("visits")
+          .select("id", { count: "exact", head: true })
+          .eq("kind", "visit")
+          .gte("created_at", since),
+      ]);
+      const failed = [all, due, referrals, visits].find((r) => r.error);
+      if (failed?.error) throw new Error(failed.error.message);
+      return {
+        customers: all.count ?? 0,
+        due: due.count ?? 0,
+        referrals: referrals.count ?? 0,
+        visits30: visits.count ?? 0,
+      };
+    },
+  });
+
+export const historyQuery = (customerId: string) =>
+  queryOptions({
+    queryKey: ["admin", "history", customerId],
+    queryFn: async (): Promise<Visit[]> => {
+      const { data, error } = await supabase
+        .from("visits")
+        .select("*")
+        .eq("customer_id", customerId)
+        .order("created_at", { ascending: false })
+        .limit(30);
+      if (error) throw new Error(error.message);
+      return data;
+    },
+  });
+
+export function errorText(e: unknown): string {
+  const m = e instanceof Error ? e.message : "";
+  if (m.includes("TOO_FAST")) return "Tampon déjà ajouté à l'instant.";
+  if (m.includes("NO_REWARD")) return "Aucune coupe offerte disponible.";
+  if (m.includes("NOTHING_TO_UNDO")) return "Rien à annuler pour ce client.";
+  if (m.includes("CUSTOMER_NOT_FOUND")) return "Client introuvable.";
+  if (m.includes("PHONE_EXISTS") || m.includes("customers_phone_key")) return "Ce numéro est déjà inscrit.";
+  if (m.includes("customers_phone_check")) return "Ce numéro n'est pas valide.";
+  return "Une erreur est survenue. Réessaie.";
+}

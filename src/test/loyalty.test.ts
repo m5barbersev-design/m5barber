@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+
+import { fillMessage, needsReminder } from "@/lib/loyalty";
+import { normalizePhone, phoneCandidates } from "@/lib/phone";
+
+const now = new Date("2026-12-18T12:00:00Z");
+const daysAgo = (n: number) => new Date(now.getTime() - n * 86_400_000).toISOString();
+
+describe("relance après 15 jours sans visite", () => {
+  it("ne relance pas avant 15 jours", () => {
+    expect(needsReminder({ last_visit_at: daysAgo(14), created_at: daysAgo(90) }, 15, now)).toBe(false);
+  });
+  it("relance à partir de 15 jours", () => {
+    expect(needsReminder({ last_visit_at: daysAgo(15), created_at: daysAgo(90) }, 15, now)).toBe(true);
+  });
+  it("relance un client inscrit mais jamais venu depuis 15 jours", () => {
+    expect(needsReminder({ last_visit_at: null, created_at: daysAgo(20) }, 15, now)).toBe(true);
+    expect(needsReminder({ last_visit_at: null, created_at: daysAgo(3) }, 15, now)).toBe(false);
+  });
+});
+
+describe("numéros WhatsApp (indicatif 223)", () => {
+  it("ajoute l'indicatif à un numéro local", () => {
+    expect(normalizePhone("70 12 34 56", "223")).toBe("22370123456");
+  });
+  it("garde un numéro déjà complet", () => {
+    expect(normalizePhone("+223 70 12 34 56", "223")).toBe("22370123456");
+    expect(normalizePhone("0022370123456", "223")).toBe("22370123456");
+    expect(normalizePhone("22370123456", "223")).toBe("22370123456");
+  });
+  it("ajoute l'indicatif à un numéro local qui commence par 223", () => {
+    expect(normalizePhone("22312345", "223")).toBe("22322312345");
+  });
+  it("ne touche pas à un numéro d'un autre pays saisi avec +", () => {
+    expect(normalizePhone("+33 6 12 34 56 78", "223")).toBe("33612345678");
+  });
+  it("retrouve une carte quel que soit le format enregistré", () => {
+    // enregistré sans indicatif, saisi avec
+    expect(phoneCandidates("+223 70 12 34 56", "223")).toContain("70123456");
+    // enregistré avec indicatif, saisi sans
+    expect(phoneCandidates("70123456", "223")).toContain("22370123456");
+    // enregistré avec un zéro devant
+    expect(phoneCandidates("22370123456", "223")).toContain("070123456");
+  });
+});
+
+describe("message de relance", () => {
+  it("met le prénom du client dans le message", () => {
+    expect(fillMessage("{prenom}, ton dégradé repousse.", "Amadou")).toBe("Amadou, ton dégradé repousse.");
+  });
+});
