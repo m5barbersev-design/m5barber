@@ -44,7 +44,8 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   validateSearch: (s: Record<string, unknown>): { q?: string; tab?: "relance" } => {
-    const q = s["q"];
+    // A scanned customer QR code opens /admin?client=<card code>: it becomes the search.
+    const q = typeof s["client"] === "string" && s["client"] ? s["client"] : s["q"];
     return {
       ...(typeof q === "string" && q ? { q: q.slice(0, 60) } : {}),
       ...(s["tab"] === "relance" ? { tab: "relance" as const } : {}),
@@ -173,7 +174,7 @@ function AdminPage() {
       <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur-sm">
         <div className="mx-auto w-full max-w-xl px-4 py-3">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-            <h1 className="truncate font-display text-3xl tracking-wide">{settings.salon_name}</h1>
+            <h1 className="brush-title truncate py-1 text-3xl">{settings.salon_name}</h1>
             <div className="flex shrink-0 gap-1">
               <Button asChild variant="ghost" size="icon" aria-label="Réglages et QR code">
                 <Link to="/reglages">

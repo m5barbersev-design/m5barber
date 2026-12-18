@@ -100,7 +100,7 @@ function SettingsPage() {
         </Button>
 
         <section className="mt-3 rounded-2xl border border-border bg-card p-5 text-center print:mt-16 print:border-0 print:bg-white print:text-black">
-          <h1 className="font-display text-4xl tracking-wide print:text-6xl">{settings.salon_name}</h1>
+          <h1 className="brush-title text-4xl print:text-6xl">{settings.salon_name}</h1>
           <p className="mt-1 text-sm text-muted-foreground print:text-lg print:text-black">
             Scanne pour créer ta carte de fidélité
           </p>

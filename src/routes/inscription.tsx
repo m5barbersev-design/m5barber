@@ -70,7 +70,7 @@ function Inscription() {
     <PublicShell>
       <SalonTitle name={salon.name} subtitle="Créer ma carte" />
       <form
-        className="mt-8 space-y-4 rounded-2xl border border-border bg-card p-5"
+        className="mt-8 space-y-4 rounded-3xl border border-foreground/25 bg-card/85 p-5 backdrop-blur-sm sm:p-7"
         onSubmit={(e) => {
           e.preventDefault();
           setError(null);

@@ -1,6 +1,8 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Copy, MessageCircle } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { PublicShell, SalonTitle } from "@/components/brand";
@@ -34,6 +36,11 @@ function CardPage() {
   const { code } = Route.useParams();
   const { data: card } = useSuspenseQuery(cardQuery(code));
   const bonus = card.salon.referralBonus;
+  // The address is only known in the browser, so the QR code appears once the page is live.
+  const [scanLink, setScanLink] = useState<string | null>(null);
+  useEffect(() => {
+    setScanLink(`${window.location.origin}/admin?client=${encodeURIComponent(code)}`);
+  }, [code]);
 
   const share = () => {
     const link = `${window.location.origin}/inscription?parrain=${card.referralCode}`;
@@ -59,10 +66,31 @@ function CardPage() {
           stamps={card.stamps}
           required={card.salon.required}
           rewards={card.rewards}
-        />
+        >
+          <div className="border-t border-border px-5 py-6 text-center">
+            <h2 className="font-display text-2xl tracking-wide">Ton QR code</h2>
+            <div className="mx-auto mt-3 flex size-52 items-center justify-center rounded-2xl bg-chip-light p-4">
+              {scanLink ? (
+                <QRCodeSVG
+                  value={scanLink}
+                  size={176}
+                  level="M"
+                  className="size-full"
+                  title="QR code de ta carte de fidélité"
+                />
+              ) : null}
+            </div>
+            <p className="mt-3 text-sm font-semibold text-primary">
+              Présente ce QR code à ton barbier à chaque passage.
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Il le scanne avec son téléphone et ajoute ton tampon.
+            </p>
+          </div>
+        </StampCard>
       </div>
 
-      <section className="mt-5 rounded-2xl border border-border bg-card p-5">
+      <section className="mt-5 rounded-3xl border border-foreground/25 bg-card/90 p-5 backdrop-blur-sm">
         <h2 className="font-display text-2xl tracking-wide">Parraine un ami</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           {bonus > 0
@@ -87,7 +115,7 @@ function CardPage() {
       </section>
 
       <p className="mt-6 text-center text-xs text-muted-foreground">
-        Garde ce lien : c'est ta carte. Montre-la au salon à chaque coupe.
+        Garde ce lien : c'est ta carte. Tu la retrouves aussi avec ton numéro WhatsApp.
       </p>
     </PublicShell>
   );

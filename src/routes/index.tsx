@@ -1,9 +1,11 @@
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
+import { ChevronRight, Plus, Scissors, Smartphone } from "lucide-react";
 import { useState } from "react";
 
 import { PublicShell, SalonTitle } from "@/components/brand";
+import { ChipRow } from "@/components/poker-chip";
 import { RouteError, RouteNotFound } from "@/components/route-states";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -53,12 +55,13 @@ function Index() {
   return (
     <PublicShell>
       <SalonTitle name={salon.name} subtitle="Carte de fidélité" />
-      <p className="mt-6 text-center text-base text-muted-foreground">
-        1 coupe = 1 tampon. À {salon.required} tampons, ta coupe est offerte.
+      <p className="mt-5 text-center text-lg font-medium text-foreground">
+        1 coupe = 1 tampon. À {salon.required} tampons,{" "}
+        <strong className="font-bold text-primary">ta coupe est offerte.</strong>
       </p>
 
       <form
-        className="mt-8 rounded-2xl border border-border bg-card p-5"
+        className="mt-7 rounded-3xl border border-foreground/25 bg-card/85 p-5 backdrop-blur-sm sm:p-7"
         onSubmit={(e) => {
           e.preventDefault();
           setNotFound(false);
@@ -66,7 +69,8 @@ function Index() {
           else setNotFound(true);
         }}
       >
-        <Label htmlFor="phone" className="text-sm">
+        <Label htmlFor="phone" className="flex items-center gap-2 text-sm">
+          <Smartphone className="size-4 text-primary" aria-hidden="true" />
           Ton numéro WhatsApp
         </Label>
         <Input
@@ -75,7 +79,7 @@ function Index() {
           inputMode="tel"
           autoComplete="tel"
           placeholder="70 12 34 56"
-          className="mt-2 h-12 text-base"
+          className="mt-2 h-12 rounded-full px-5 text-base"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
         />
@@ -84,19 +88,29 @@ function Index() {
             Carte introuvable. Vérifie ton numéro ou crée ta carte.
           </p>
         ) : null}
-        <Button type="submit" size="lg" className="mt-4 h-12 w-full text-base" disabled={lookup.isPending}>
+        <ChipRow required={salon.required} stamps={salon.required} className="mt-5" aria-hidden="true" />
+        <Button type="submit" size="lg" className="mt-6 h-14 w-full text-lg" disabled={lookup.isPending}>
+          <Scissors className="size-5!" />
           {lookup.isPending ? "Recherche…" : "Voir ma carte"}
+          <ChevronRight className="size-5!" />
         </Button>
       </form>
 
-      <div className="mt-6 text-center">
-        <p className="text-sm text-muted-foreground">Pas encore de carte ?</p>
-        <Button asChild variant="outline" size="lg" className="mt-3 h-12 w-full text-base">
-          <Link to="/inscription">Créer ma carte</Link>
+      <div className="mt-8 text-center">
+        <p className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-sm text-muted-foreground">
+          <span aria-hidden="true" className="h-px bg-border" />
+          Pas encore de carte ?
+          <span aria-hidden="true" className="h-px bg-border" />
+        </p>
+        <Button asChild variant="outline" size="lg" className="mt-4 h-12 w-full max-w-xs text-base font-semibold">
+          <Link to="/inscription">
+            <Plus />
+            S'inscrire maintenant
+          </Link>
         </Button>
       </div>
 
-      <p className="mt-12 text-center text-xs text-muted-foreground">
+      <p className="mt-10 text-center text-xs text-muted-foreground">
         <Link to="/admin" className="underline underline-offset-4 hover:text-foreground">
           Espace salon
         </Link>
