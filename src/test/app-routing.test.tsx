@@ -15,11 +15,9 @@ describe("App routing", () => {
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
 
-  it("garde le code client quand /auth reçoit le QR code", () => {
-    const matches = makeRouter().matchRoutes("/auth?client=M5-1234");
-    const auth = matches.at(-1);
+  it("reconnaît la page /auth (la conservation du code est testée dans auth-redirect.test.ts)", () => {
+    const matches = makeRouter().matchRoutes("/auth");
 
-    expect(auth?.routeId).not.toBe(rootRouteId);
-    expect(auth?.params).toEqual({});
+    expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
 });
