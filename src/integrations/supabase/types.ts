@@ -217,6 +217,7 @@ export type Database = {
       }
       mark_reminded: { Args: { _customer_id: string }; Returns: Json }
       redeem_reward: { Args: { _customer_id: string }; Returns: Json }
+      salon_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }
       uncredit_stamps: {
         Args: { _customer_id: string; _n: number; _required: number }
         Returns: undefined

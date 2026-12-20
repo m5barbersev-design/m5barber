@@ -7,11 +7,13 @@ export function PokerChip({
   label,
   gold = false,
   dimmed = false,
+  compact = false,
   className,
 }: {
   label: React.ReactNode;
   gold?: boolean;
   dimmed?: boolean;
+  compact?: boolean;
   className?: string;
 }) {
   return (
@@ -31,7 +33,8 @@ export function PokerChip({
       >
         <span
           className={cn(
-            "flex size-full items-center justify-center rounded-full border-2 text-sm font-extrabold leading-none",
+            "flex size-full items-center justify-center rounded-full font-extrabold leading-none",
+            compact ? "border text-[0.5625rem]" : "border-2 text-sm",
             gold
               ? "border-gold-light bg-chip-dark text-primary"
               : "border-chip-light bg-chip-dark text-chip-light",
@@ -48,20 +51,30 @@ export function PokerChip({
 export function ChipRow({
   required,
   stamps,
+  compact = false,
   className,
   ...rest
 }: {
   required: number;
   stamps: number;
+  /** One tight line of small chips, for lists. */
+  compact?: boolean;
   className?: string;
 } & React.HTMLAttributes<HTMLUListElement>) {
   return (
-    <ul className={cn("grid grid-cols-5 gap-x-2 gap-y-5 pt-4 sm:grid-cols-10", className)} {...rest}>
+    <ul
+      className={cn(
+        "grid",
+        compact ? "grid-cols-10 gap-1 pt-3" : "grid-cols-5 gap-x-2 gap-y-5 pt-4 sm:grid-cols-10",
+        className,
+      )}
+      {...rest}
+    >
       {Array.from({ length: required }, (_, i) => {
         const last = i === required - 1;
         return (
           <li key={i}>
-            <PokerChip label={i + 1} gold={last} dimmed={!last && i >= stamps} />
+            <PokerChip label={i + 1} gold={last} dimmed={!last && i >= stamps} compact={compact} />
           </li>
         );
       })}

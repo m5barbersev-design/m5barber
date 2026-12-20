@@ -93,6 +93,47 @@ export const statsQuery = (reminderDays: number) =>
     },
   });
 
+export type Referee = {
+  id: string;
+  first_name: string;
+  card_code: string;
+  created_at: string;
+  /** True once the referred customer has had a first cut. */
+  validated: boolean;
+};
+export type Referrer = {
+  id: string;
+  first_name: string;
+  card_code: string;
+  count: number;
+  validated: number;
+  referees: Referee[];
+};
+export type Dashboard = {
+  customers: number;
+  new_30: number;
+  visits_30: number;
+  visits_month: number;
+  visits_total: number;
+  rewards_pending: number;
+  rewards_used: number;
+  referrals: number;
+  referrals_validated: number;
+  weeks: { start: string; visits: number }[];
+  referrers: Referrer[];
+  loyal: { id: string; first_name: string; card_code: string; visits: number }[];
+};
+
+// Counted in the database over every customer and visit, not over the rows a list loaded.
+export const dashboardQuery = queryOptions({
+  queryKey: ["admin", "dashboard"],
+  queryFn: async (): Promise<Dashboard> => {
+    const { data, error } = await supabase.rpc("salon_dashboard");
+    if (error) throw new Error(error.message);
+    return data as unknown as Dashboard;
+  },
+});
+
 export const historyQuery = (customerId: string) =>
   queryOptions({
     queryKey: ["admin", "history", customerId],
