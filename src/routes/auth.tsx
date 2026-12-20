@@ -7,8 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import { salonTargetFromSearch } from "@/lib/auth-redirect";
 
 export const Route = createFileRoute("/auth")({
+  validateSearch: (s: Record<string, unknown>): { client?: string } => {
+    const client = typeof s["client"] === "string" && s["client"].trim();
+    return client ? { client: client.slice(0, 60) } : {};
+  },
   head: () => ({
     meta: [
       { title: "Espace salon — M5 Barber" },
@@ -27,20 +32,21 @@ type Mode = "signin" | "forgot";
 
 function AuthPage() {
   const navigate = useNavigate();
+  const search = Route.useSearch();
   const [mode, setMode] = useState<Mode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const goToSalon = () => void navigate({ to: "/admin" });
+  const goToSalon = () => void navigate(salonTargetFromSearch(search));
 
-  // Already signed in (or just back from Google/Lovable): open the salon space.
+  // Already signed in: open the salon space, keeping the scanned card handy.
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => {
-      if (data.session) void navigate({ to: "/admin", replace: true });
+      if (data.session) void navigate({ ...salonTargetFromSearch(search), replace: true });
     });
-  }, [navigate]);
+  }, [navigate, search]);
 
   const submit = async () => {
     setBusy(true);
