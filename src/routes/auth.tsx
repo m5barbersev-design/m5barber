@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { PublicShell, SalonTitle } from "@/components/brand";
-import { ProviderButtons } from "@/components/provider-buttons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,7 +23,7 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-type Mode = "signin" | "signup" | "forgot";
+type Mode = "signin" | "forgot";
 
 function AuthPage() {
   const navigate = useNavigate();
@@ -51,15 +50,6 @@ function AuthPage() {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) return void toast.error("E-mail ou mot de passe incorrect, ou e-mail non confirmé.");
         goToSalon();
-      } else if (mode === "signup") {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { emailRedirectTo: `${window.location.origin}/auth` },
-        });
-        if (error) return void toast.error("Création du compte impossible. Vérifie l'e-mail et le mot de passe.");
-        if (data.session) goToSalon();
-        else setNotice("Compte créé. Ouvre l'e-mail de confirmation que nous venons d'envoyer, puis connecte-toi.");
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
           redirectTo: `${window.location.origin}/reset-password`,
@@ -72,24 +62,13 @@ function AuthPage() {
     }
   };
 
-  const submitLabel =
-    mode === "signin" ? "Se connecter" : mode === "signup" ? "Créer mon compte" : "Recevoir le lien";
+  const submitLabel = mode === "signin" ? "Se connecter" : "Recevoir le lien";
 
   return (
     <PublicShell>
       <SalonTitle name="Espace salon" subtitle="Réservé au gérant" />
 
       <div className="mt-8 rounded-2xl border border-border bg-card p-5">
-        {mode !== "forgot" ? (
-          <>
-            <ProviderButtons onSignedIn={goToSalon} />
-            <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-widest text-muted-foreground">
-              <span className="h-px flex-1 bg-border" />
-              ou
-              <span className="h-px flex-1 bg-border" />
-            </div>
-          </>
-        ) : null}
 
         <form
           className="space-y-4"
@@ -116,7 +95,7 @@ function AuthPage() {
               <Input
                 id="password"
                 type="password"
-                autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                autoComplete="current-password"
                 required
                 minLength={8}
                 className="mt-2 h-12 text-base"
@@ -137,20 +116,18 @@ function AuthPage() {
 
         <div className="mt-5 flex flex-col items-center gap-2 text-sm">
           {mode === "signin" ? (
-            <>
-              <button type="button" className="text-primary underline underline-offset-4" onClick={() => setMode("signup")}>
-                Créer le compte du salon
-              </button>
-              <button type="button" className="text-muted-foreground underline underline-offset-4" onClick={() => setMode("forgot")}>
-                Mot de passe oublié ?
-              </button>
-            </>
+            <button type="button" className="text-muted-foreground underline underline-offset-4" onClick={() => setMode("forgot")}>
+              Mot de passe oublié ?
+            </button>
           ) : (
-            <button type="button" className="text-primary underline underline-offset-4" onClick={() => setMode("signin")}>
+            <button type="button" className="text-muted-foreground underline underline-offset-4" onClick={() => setMode("signin")}>
               J'ai déjà un compte
             </button>
           )}
         </div>
+        <p className="mt-4 text-center text-xs text-muted-foreground">
+          L'accès est réservé au gérant : les comptes sont créés sur invitation, pas depuis cette page.
+        </p>
       </div>
 
       <p className="mt-8 text-center text-xs text-muted-foreground">
