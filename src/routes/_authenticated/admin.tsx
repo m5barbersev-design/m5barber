@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { CheckCheck, Gift, LogOut, MessageCircle, Plus, Search, Send, Settings as SettingsIcon, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { PoleStripe } from "@/components/brand";
 import { CustomerDialog } from "@/components/customer-dialog";
 import { RouteError, RouteNotFound } from "@/components/route-states";
+import { SalonDashboard } from "@/components/salon-dashboard";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,6 +32,7 @@ import { useSignOut } from "@/hooks/use-sign-out";
 import { supabase } from "@/integrations/supabase/client";
 import {
   customersQuery,
+  dashboardQuery,
   errorText,
   settingsQuery,
   statsQuery,
@@ -51,12 +53,13 @@ import { isValidPhone, normalizePhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/admin")({
-  validateSearch: (s: Record<string, unknown>): { q?: string; tab?: "relance" } => {
+  validateSearch: (s: Record<string, unknown>): { q?: string; tab?: AdminTab } => {
     // A scanned customer QR code opens /admin?client=<card code>: it becomes the search.
     const q = typeof s["client"] === "string" && s["client"] ? s["client"] : s["q"];
+    const tab = s["tab"] === "relance" || s["tab"] === "tableau-de-bord" ? s["tab"] : undefined;
     return {
       ...(typeof q === "string" && q ? { q: q.slice(0, 60) } : {}),
-      ...(s["tab"] === "relance" ? { tab: "relance" as const } : {}),
+      ...(tab ? { tab } : {}),
     };
   },
   loader: ({ context }) => context.queryClient.ensureQueryData(settingsQuery),
@@ -90,6 +93,7 @@ type Confirm = { title: string; text: string; action: string; run: () => void };
 function AdminPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
+  const qrNavigate = useNavigate();
   const queryClient = useQueryClient();
   const signOut = useSignOut();
   const { data: settings } = useSuspenseQuery(settingsQuery);
@@ -112,6 +116,8 @@ function AdminPage() {
 
   const customers = useQuery(customersQuery(search.q ?? "", tab, settings.reminder_days));
   const stats = useQuery(statsQuery(settings.reminder_days));
+  // Only loaded when the dashboard tab is open: the RPC does heavier aggregation.
+  const dashboard = useQuery({ ...dashboardQuery, enabled: tab === "tableau-de-bord" });
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -166,11 +172,8 @@ function AdminPage() {
   // Records each time the manager opens WhatsApp to remind a customer, so the
   // same customer is not offered again before the second reminder is due.
   const unremind = useMutation({
-    mutationFn: async (c: Customer) => {
-      const { error } = await supabase
-        .from("customers")
-        .update({ last_reminder_at: c.last_reminder_at, reminder_count: c.reminder_count })
-        .eq("id", c.id);
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc("unmark_reminded", { _customer_id: id });
       if (error) throw new Error(error.message);
     },
     onSuccess: () => {
@@ -188,7 +191,7 @@ function AdminPage() {
       void refresh();
       toast.success(`Relance notée pour ${c.first_name}`, {
         duration: 8000,
-        action: { label: "Annuler", onClick: () => unremind.mutate(c) },
+        action: { label: "Annuler", onClick: () => unremind.mutate(c.id) },
       });
     },
     onError: (e) => toast.error(errorText(e)),
@@ -203,9 +206,22 @@ function AdminPage() {
       replace: true,
       search: (prev) => {
         const { tab: _tab, ...rest } = prev;
-        return next === "relance" ? { ...rest, tab: "relance" as const } : rest;
+        return next === "clients" ? rest : { ...rest, tab: next };
       },
     });
+
+  // The dashboard lists cards, not selected customer ids: resolve from the
+  // already loaded list, or navigate to /admin?client=<code> when it is filtered out.
+  const openCard = (cardCode: string) => {
+    const match = list.find((c) => c.card_code === cardCode);
+    if (match) {
+      setSelectedId(match.id);
+      return;
+    }
+    // The dashboard lists top customers and referrers, often outside the
+    // currently loaded 200: filter the list so the dialog can show that card.
+    void qrNavigate({ to: "/admin", search: { client: cardCode } });
+  };
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -236,11 +252,12 @@ function AdminPage() {
               onChange={(e) => setInput(e.target.value)}
             />
           </div>
-          <div className="mt-3 grid grid-cols-2 gap-2" role="tablist">
+          <div className="mt-3 grid grid-cols-3 gap-2" role="tablist">
             {(
               [
                 ["clients", "Clients", stats.data?.customers],
                 ["relance", "À relancer", stats.data?.due],
+                ["tableau-de-bord", "Tableau de bord", undefined],
               ] as const
             ).map(([key, label, count]) => (
               <button
@@ -263,53 +280,67 @@ function AdminPage() {
       </header>
 
       <main className="mx-auto w-full max-w-xl px-4 pt-4">
-        <dl className="grid grid-cols-2 gap-2">
-          <Stat label="Coupes sur 30 jours" value={stats.data?.visits30} />
-          <Stat label="Parrainages" value={stats.data?.referrals} />
-        </dl>
+        {tab === "tableau-de-bord" ? (
+          dashboard.isPending ? (
+            <p className="mt-8 text-center text-sm text-muted-foreground">Chargement du tableau de bord…</p>
+          ) : dashboard.isError ? (
+            <p role="alert" className="mt-8 text-center text-sm text-destructive">
+              Impossible de charger le tableau de bord. Réessaie.
+            </p>
+          ) : dashboard.data ? (
+            <SalonDashboard due={stats.data?.due} onOpenCustomer={openCard} />
+          ) : null
+        ) : (
+          <>
+            <dl className="grid grid-cols-2 gap-2">
+              <Stat label="Coupes sur 30 jours" value={stats.data?.visits30} />
+              <Stat label="Parrainages" value={stats.data?.referrals} />
+            </dl>
 
-        <ul className="mt-4 space-y-3">
-          {list.map((c) => (
-            <CustomerRow
-              key={c.id}
-              customer={c}
-              settings={settings}
-              now={now}
-              stamping={stamp.isPending && stamp.variables === c.id}
-              onStamp={() => stamp.mutate(c.id)}
-              onRedeem={() =>
-                setConfirm({
-                  title: `Offrir une coupe à ${c.first_name} ?`,
-                  text: "Une coupe offerte sera retirée de sa carte.",
-                  action: "Offrir la coupe",
-                  run: () => redeem.mutate(c.id),
-                })
-              }
-              onOpen={() => setSelectedId(c.id)}
-              onRemind={() => remind.mutate(c)}
-            />
-          ))}
-        </ul>
+            <ul className="mt-4 space-y-3">
+              {list.map((c) => (
+                <CustomerRow
+                  key={c.id}
+                  customer={c}
+                  settings={settings}
+                  now={now}
+                  stamping={stamp.isPending && stamp.variables === c.id}
+                  onStamp={() => stamp.mutate(c.id)}
+                  onRedeem={() =>
+                    setConfirm({
+                      title: `Offrir une coupe à ${c.first_name} ?`,
+                      text: "Une coupe offerte sera retirée de sa carte.",
+                      action: "Offrir la coupe",
+                      run: () => redeem.mutate(c.id),
+                    })
+                  }
+                  onOpen={() => setSelectedId(c.id)}
+                  onRemind={() => remind.mutate(c)}
+                />
+              ))}
+            </ul>
 
-        {customers.isPending ? (
-          <p className="mt-8 text-center text-sm text-muted-foreground">Chargement…</p>
-        ) : customers.isError ? (
-          <p role="alert" className="mt-8 text-center text-sm text-destructive">
-            Impossible de charger les clients. Réessaie.
-          </p>
-        ) : list.length === 0 ? (
-          <p className="mt-8 text-center text-sm text-muted-foreground">
-            {search.q
-              ? "Aucun client ne correspond."
-              : tab === "relance"
-                ? "Personne à relancer pour le moment."
-                : "Aucun client pour l'instant. Affiche le QR code du salon ou ajoute un client."}
-          </p>
-        ) : list.length === 200 ? (
-          <p className="mt-6 text-center text-xs text-muted-foreground">
-            200 premiers clients affichés. Utilise la recherche pour trouver les autres.
-          </p>
-        ) : null}
+            {customers.isPending ? (
+              <p className="mt-8 text-center text-sm text-muted-foreground">Chargement…</p>
+            ) : customers.isError ? (
+              <p role="alert" className="mt-8 text-center text-sm text-destructive">
+                Impossible de charger les clients. Réessaie.
+              </p>
+            ) : list.length === 0 ? (
+              <p className="mt-8 text-center text-sm text-muted-foreground">
+                {search.q
+                  ? "Aucun client ne correspond."
+                  : tab === "relance"
+                    ? "Personne à relancer pour le moment."
+                    : "Aucun client pour l'instant. Affiche le QR code du salon ou ajoute un client."}
+              </p>
+            ) : list.length === 200 ? (
+              <p className="mt-6 text-center text-xs text-muted-foreground">
+                200 premiers clients affichés. Utilise la recherche pour trouver les autres.
+              </p>
+            ) : null}
+          </>
+        )}
       </main>
 
       <Button
