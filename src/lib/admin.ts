@@ -11,7 +11,7 @@ import { MAX_REMINDERS, SECOND_REMINDER_DAYS, reminderCutoff } from "./loyalty";
 export type Customer = Tables<"customers">;
 export type Settings = Tables<"settings">;
 export type Visit = Tables<"visits">;
-export type AdminTab = "clients" | "relance";
+export type AdminTab = "clients" | "relance" | "tableau-de-bord";
 
 // Both conditions must hold: absent long enough, and either not reminded for
 // this absence or waiting for the second and last reminder.
