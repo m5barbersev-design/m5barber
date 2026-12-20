@@ -223,6 +223,7 @@ export type Database = {
         Returns: undefined
       }
       undo_last_action: { Args: { _customer_id: string }; Returns: Json }
+      unmark_reminded: { Args: { _customer_id: string }; Returns: Json }
     }
     Enums: {
       app_role: "admin"
