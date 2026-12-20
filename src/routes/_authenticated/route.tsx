@@ -7,9 +7,16 @@ import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  beforeLoad: async () => {
+  beforeLoad: async ({ location }) => {
     const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/auth" });
+    if (!data.user) {
+      // A scanned card QR leads to /admin?client=<code>: keep it through login.
+      const client = new URLSearchParams(location.search).get("client")?.slice(0, 60);
+      throw redirect({
+        to: "/auth",
+        ...(client ? { search: { client } } : {}),
+      });
+    }
     const { data: isAdmin } = await supabase.rpc("has_role", {
       _user_id: data.user.id,
       _role: "admin",
