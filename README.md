@@ -2,6 +2,8 @@
 
 Carte de fidélité digitale pour un salon de coiffure/barberie : 1 coupe = 1 tampon, coupe offerte à 10 tampons, relances WhatsApp et parrainage. Aucune application à installer pour le client.
 
+**Périmètre : un seul établissement (M5), un seul compte gérant.** L'outil n'est pas multi-établissements : pas de `salon_id`, pas de sélecteur de salon, une seule ligne de réglages (`settings`) et un seul QR code d'inscription.
+
 Application de production construite avec [Lovable](https://lovable.dev) : https://m5barber.lovable.app — [projet Lovable](https://lovable.dev/projects/88b4c096-2361-400a-acbe-17da00170022).
 
 ## Stack
@@ -41,3 +43,4 @@ Scripts : `npm run dev`, `npm run build`, `npm run lint`, `npm test`.
 - Les inscriptions publiques doivent être désactivées dans Supabase ; le compte du gérant est créé par invitation (voir `roadmap.md`). Le premier compte créé reçoit le rôle `admin`.
 - Ne publier le QR code d'inscription qu'après le déploiement sur l'adresse définitive.
 - Les pages `/admin` et `/carte/$code` sont en `noindex` ; les clients n'ont pas de compte et accèdent à leur carte par leur code ou leur numéro.
+- Ne pas introduire de notion multi-établissements : toutes les données (clients, visites, réglages, statistiques, parrainages) appartiennent à M5.
