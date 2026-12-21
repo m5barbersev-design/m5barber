@@ -21,7 +21,6 @@ export const Route = createFileRoute("/carte/$code")({
       { property: "og:title", content: "Ma carte de fidélité — M5 Barber" },
       { property: "og:description", content: "Tes tampons, ta coupe offerte et ton code de parrainage." },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -39,6 +38,8 @@ function CardPage() {
   // The address is only known in the browser, so the QR code appears once the page is live.
   const [scanLink, setScanLink] = useState<string | null>(null);
   useEffect(() => {
+    // Mémorise le code de la carte sur ce téléphone pour l'accueil.
+    localStorage.setItem("m5_saved_client_code", code);
     setScanLink(`${window.location.origin}/admin?client=${encodeURIComponent(code)}`);
   }, [code]);
 
