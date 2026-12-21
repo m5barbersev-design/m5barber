@@ -47,7 +47,7 @@ import {
   needsReminder,
   reminderLabel,
   remindersSent,
-  whatsappLink,
+  salonWhatsappLink,
 } from "@/lib/loyalty";
 import { isValidPhone, normalizePhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
@@ -220,7 +220,7 @@ function AdminPage() {
     }
     // The dashboard lists top customers and referrers, often outside the
     // currently loaded 200: filter the list so the dialog can show that card.
-    void qrNavigate({ to: "/admin", search: { client: cardCode } });
+    void qrNavigate({ to: "/admin", search: { q: cardCode } });
   };
 
   return (
@@ -316,6 +316,7 @@ function AdminPage() {
                   }
                   onOpen={() => setSelectedId(c.id)}
                   onRemind={() => remind.mutate(c)}
+                  prominentReminder={tab === "relance"}
                 />
               ))}
             </ul>
@@ -416,6 +417,7 @@ function CustomerRow({
   onRedeem,
   onOpen,
   onRemind,
+  prominentReminder,
 }: {
   customer: Customer;
   settings: Settings;
@@ -425,12 +427,24 @@ function CustomerRow({
   onRedeem: () => void;
   onOpen: () => void;
   onRemind: () => void;
+  /** In the "À relancer" tab the reminder is the main action of the card. */
+  prominentReminder: boolean;
 }) {
   const overdue = daysAbsent(c, now) >= settings.reminder_days;
   const due = needsReminder(c, settings.reminder_days, now);
   const reminded = reminderLabel(c, now);
   const cardLink = `${window.location.origin}/carte/${c.card_code}`;
   const cardText = `Salut ${c.first_name}, voici ta carte de fidélité ${settings.salon_name} : ${cardLink}`;
+  const link = (text: string) =>
+    salonWhatsappLink(c.phone, text, {
+      business: settings.whatsapp_business,
+      userAgent: window.navigator.userAgent,
+    });
+  const reminderLink = link(fillMessage(settings.reminder_message, c.first_name));
+  // An app link must open in place: a new tab would stay blank behind WhatsApp.
+  const newTab = (href: string) =>
+    href.startsWith("https:") ? { target: "_blank", rel: "noopener noreferrer" } : {};
+  const reminderText = remindersSent(c) > 0 ? "2e relance" : "Relancer";
   return (
     <li className="rounded-xl border border-border bg-card p-4">
       <button type="button" onClick={onOpen} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-3 text-left">
@@ -457,6 +471,18 @@ function CustomerRow({
           {reminded}
         </p>
       ) : null}
+      {due && prominentReminder ? (
+        <Button
+          asChild
+          variant="secondary"
+          className="mt-3 h-14 w-full bg-whatsapp text-base font-bold text-whatsapp-foreground hover:bg-whatsapp/90"
+        >
+          <a href={reminderLink} {...newTab(reminderLink)} onClick={onRemind}>
+            <MessageCircle />
+            {remindersSent(c) > 0 ? "Envoyer le 2e rappel WhatsApp" : "Envoyer le rappel WhatsApp"}
+          </a>
+        </Button>
+      ) : null}
       <div className="mt-3 flex flex-wrap gap-2">
         <Button className="h-11 flex-1 text-base" onClick={onStamp} disabled={stamping}>
           <Plus />
@@ -468,25 +494,20 @@ function CustomerRow({
             Offrir
           </Button>
         ) : null}
-        {due ? (
+        {due && !prominentReminder ? (
           <Button
             asChild
             variant="secondary"
             className="h-11 bg-whatsapp font-semibold text-whatsapp-foreground hover:bg-whatsapp/90"
           >
-            <a
-              href={whatsappLink(c.phone, fillMessage(settings.reminder_message, c.first_name))}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={onRemind}
-            >
+            <a href={reminderLink} {...newTab(reminderLink)} onClick={onRemind}>
               <MessageCircle />
-              {remindersSent(c) > 0 ? "2e relance" : "Relancer"}
+              {reminderText}
             </a>
           </Button>
         ) : null}
         <Button asChild variant="outline" className="h-11">
-          <a href={whatsappLink(c.phone, cardText)} target="_blank" rel="noopener noreferrer">
+          <a href={link(cardText)} {...newTab(link(cardText))}>
             <Send />
             Carte
           </a>

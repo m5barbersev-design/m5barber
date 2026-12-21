@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fillMessage, needsReminder, reminderLabel } from "@/lib/loyalty";
+import { fillMessage, needsReminder, reminderLabel, salonWhatsappLink } from "@/lib/loyalty";
 import { normalizePhone, phoneCandidates } from "@/lib/phone";
 
 const now = new Date("2026-12-18T12:00:00Z");
@@ -75,5 +75,25 @@ describe("numéros WhatsApp (indicatif 223)", () => {
 describe("message de relance", () => {
   it("met le prénom du client dans le message", () => {
     expect(fillMessage("{prenom}, ton dégradé repousse.", "Amadou")).toBe("Amadou, ton dégradé repousse.");
+  });
+});
+
+describe("ouverture dans WhatsApp Business", () => {
+  const android = "Mozilla/5.0 (Linux; Android 14; SM-A155F) Chrome/131.0 Mobile Safari/537.36";
+  const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1";
+  const normal = "https://wa.me/22370123456?text=Salut%20Amadou";
+
+  it("garde le lien WhatsApp habituel quand le réglage est éteint", () => {
+    expect(salonWhatsappLink("22370123456", "Salut Amadou", { business: false, userAgent: android })).toBe(normal);
+  });
+  it("ouvre WhatsApp Business sur Android avec le numéro et le message", () => {
+    const link = salonWhatsappLink("22370123456", "Salut Amadou", { business: true, userAgent: android });
+    expect(link).toContain("package=com.whatsapp.w4b");
+    expect(link).toContain("phone=22370123456");
+    expect(link).toContain("text=Salut%20Amadou");
+    expect(link).toContain(encodeURIComponent(normal));
+  });
+  it("garde le lien habituel sur iPhone, où l'application ne peut pas être imposée", () => {
+    expect(salonWhatsappLink("22370123456", "Salut Amadou", { business: true, userAgent: iphone })).toBe(normal);
   });
 });

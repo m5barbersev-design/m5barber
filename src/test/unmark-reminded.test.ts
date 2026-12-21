@@ -6,7 +6,9 @@ const now = new Date("2026-12-20T12:00:00Z");
 const daysAgo = (n: number) => new Date(now.getTime() - n * 86_400_000).toISOString();
 
 // Mirrors public.unmark_reminded: clear the two fields owned by mark_reminded.
-function unmark(c: { last_reminder_at: string | null; reminder_count: number }) {
+function unmark<T extends { last_reminder_at: string | null; reminder_count: number }>(
+  c: T,
+): Omit<T, "last_reminder_at" | "reminder_count"> & { last_reminder_at: null; reminder_count: number } {
   return { ...c, last_reminder_at: null, reminder_count: 0 };
 }
 

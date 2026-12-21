@@ -82,6 +82,7 @@ export type Database = {
           stamps_per_visit: number
           stamps_required: number
           updated_at: string
+          whatsapp_business: boolean
         }
         ComputedFields: never
         Insert: {
@@ -94,6 +95,7 @@ export type Database = {
           stamps_per_visit?: number
           stamps_required?: number
           updated_at?: string
+          whatsapp_business?: boolean
         }
         Update: {
           default_country_code?: string
@@ -105,6 +107,7 @@ export type Database = {
           stamps_per_visit?: number
           stamps_required?: number
           updated_at?: string
+          whatsapp_business?: boolean
         }
         Relationships: []
       }
@@ -223,6 +226,7 @@ export type Database = {
         Returns: undefined
       }
       undo_last_action: { Args: { _customer_id: string }; Returns: Json }
+      unmark_reminded: { Args: { _customer_id: string }; Returns: Json }
     }
     Enums: {
       app_role: "admin"

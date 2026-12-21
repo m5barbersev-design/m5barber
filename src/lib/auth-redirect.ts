@@ -1,4 +1,4 @@
-export type SalonTarget = { to: "/admin"; search?: { client: string } };
+export type SalonTarget = { to: "/admin"; search: { q?: string } };
 
 /**
  * The card QR code points to /admin?client=<code>. When the manager is not
@@ -6,5 +6,6 @@ export type SalonTarget = { to: "/admin"; search?: { client: string } };
  */
 export function salonTargetFromSearch(search: Record<string, unknown>): SalonTarget {
   const client = typeof search["client"] === "string" ? search["client"].trim() : "";
-  return client ? { to: "/admin", search: { client: client.slice(0, 60) } } : { to: "/admin" };
+  // The salon space searches with `q`; a scanned code becomes that search.
+  return { to: "/admin", search: client ? { q: client.slice(0, 60) } : {} };
 }

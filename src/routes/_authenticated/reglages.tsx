@@ -10,6 +10,7 @@ import { RouteError, RouteNotFound } from "@/components/route-states";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { errorText, settingsQuery } from "@/lib/admin";
@@ -51,6 +52,7 @@ function SettingsPage() {
     default_country_code: settings.default_country_code,
     reminder_message: settings.reminder_message,
   });
+  const [business, setBusiness] = useState(settings.whatsapp_business);
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -66,6 +68,7 @@ function SettingsPage() {
           referral_bonus: clamp(form.referral_bonus, 0, 10, settings.referral_bonus),
           default_country_code: form.default_country_code.replace(/\D/g, "").slice(0, 4),
           reminder_message: form.reminder_message.trim().slice(0, 500) || settings.reminder_message,
+          whatsapp_business: business,
           updated_at: new Date().toISOString(),
         })
         .eq("id", true);
@@ -163,6 +166,18 @@ function SettingsPage() {
             <Textarea id="reminder_message" rows={3} maxLength={500} className="mt-2 text-base" value={form.reminder_message} onChange={set("reminder_message")} />
             <p className="mt-2 text-xs text-muted-foreground">
               Écris {"{prenom}"} là où le prénom du client doit apparaître.
+            </p>
+          </div>
+          <div className="rounded-xl border border-border p-4">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+              <Label htmlFor="whatsapp_business" className="text-base">
+                Ouvrir dans WhatsApp Business
+              </Label>
+              <Switch id="whatsapp_business" checked={business} onCheckedChange={setBusiness} />
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Sur un téléphone Android, les boutons « Relancer » et « Carte » ouvrent directement WhatsApp Business, avec le
+              message déjà écrit. Sur iPhone, le téléphone choisit lui-même l'application.
             </p>
           </div>
           <Button type="submit" size="lg" className="h-12 w-full text-base" disabled={save.isPending}>

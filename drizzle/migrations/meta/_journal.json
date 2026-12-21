@@ -36,6 +36,13 @@
       "when": 1797854400000,
       "tag": "0004_unmark_reminded",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797881260533,
+      "tag": "0005_settings_whatsapp_business",
+      "breakpoints": true
     }
   ]
 }

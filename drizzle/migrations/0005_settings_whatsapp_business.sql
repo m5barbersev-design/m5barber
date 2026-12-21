@@ -1,0 +1,2 @@
+ALTER TABLE public.settings ADD COLUMN whatsapp_business boolean NOT NULL DEFAULT false;
+COMMENT ON COLUMN public.settings.whatsapp_business IS 'When true, the salon space opens customer chats in WhatsApp Business instead of the default WhatsApp app.';

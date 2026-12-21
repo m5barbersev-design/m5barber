@@ -69,6 +69,29 @@ export function whatsappLink(phone: string | null, text: string): string {
   return `https://wa.me/${phone ?? ""}?text=${encodeURIComponent(text)}`;
 }
 
+export function isAndroid(userAgent: string): boolean {
+  return /android/i.test(userAgent);
+}
+
+/**
+ * Link the salon uses to write to a customer. With the WhatsApp Business
+ * setting on, an Android phone is sent straight to the Business app (it falls
+ * back to the normal link when that app is missing). Other phones cannot be
+ * told which of the two apps to open, so they keep the normal link.
+ */
+export function salonWhatsappLink(
+  phone: string | null,
+  text: string,
+  options: { business: boolean; userAgent: string },
+): string {
+  const normal = whatsappLink(phone, text);
+  if (!options.business || !phone || !isAndroid(options.userAgent)) return normal;
+  return (
+    `intent://send?phone=${phone}&text=${encodeURIComponent(text)}` +
+    `#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url=${encodeURIComponent(normal)};end`
+  );
+}
+
 export function lastVisitLabel(
   customer: { last_visit_at: string | null; created_at: string },
   now: Date,
