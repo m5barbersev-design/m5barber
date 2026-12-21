@@ -2,7 +2,8 @@ import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ChevronRight, Plus, Scissors, Smartphone } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 
 import { PublicShell, SalonTitle } from "@/components/brand";
 import { ChipRow } from "@/components/poker-chip";
@@ -26,7 +27,8 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "M5 Barber — Carte de fidélité" },
       {
         property: "og:description",
-        content: "Un tampon à chaque coupe, une coupe offerte. Retrouve ta carte avec ton numéro WhatsApp.",
+        content:
+          "Un tampon à chaque coupe, une coupe offerte. Retrouve ta carte avec ton numéro WhatsApp.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -42,6 +44,9 @@ function Index() {
   const navigate = useNavigate();
   const [phone, setPhone] = useState("");
   const [notFound, setNotFound] = useState(false);
+  const [savedCode, setSavedCode] = useState<string | null>(null);
+  const [savedLink, setSavedLink] = useState<string | null>(null);
+  const [inscriptionLink, setInscriptionLink] = useState<string | null>(null);
   const find = useServerFn(findCardByPhone);
   const lookup = useMutation({
     mutationFn: (value: string) => find({ data: { phone: value } }),
@@ -52,6 +57,15 @@ function Index() {
     onError: () => setNotFound(true),
   });
 
+  useEffect(() => {
+    const code = localStorage.getItem("m5_saved_client_code");
+    if (code) {
+      setSavedCode(code);
+      setSavedLink(`${window.location.origin}/admin?client=${encodeURIComponent(code)}`);
+    }
+    setInscriptionLink(`${window.location.origin}/inscription`);
+  }, []);
+
   return (
     <PublicShell>
       <SalonTitle name={salon.name} subtitle="Carte de fidélité" />
@@ -59,6 +73,70 @@ function Index() {
         1 coupe = 1 tampon. À {salon.required} tampons,{" "}
         <strong className="font-bold text-primary">ta coupe est offerte.</strong>
       </p>
+
+      {/* Carte déjà enregistrée sur ce téléphone */}
+      {savedCode && savedLink ? (
+        <div className="mt-6 rounded-3xl border border-primary bg-card/90 p-5 backdrop-blur-sm text-center">
+          <h3 className="font-display text-xl tracking-wide text-primary mb-3">
+            Ta carte est déjà enregistrée
+          </h3>
+          <div className="mx-auto mt-3 flex size-52 items-center justify-center rounded-2xl bg-white p-4">
+            <QRCodeSVG
+              value={savedLink}
+              size={176}
+              level="M"
+              className="size-full"
+              title="QR code de ta carte de fidélité"
+            />
+          </div>
+          <p className="mt-3 text-sm font-semibold text-primary">{savedCode}</p>
+          <div className="mt-4 flex flex-col sm:flex-row gap-2 justify-center">
+            <Button
+              size="lg"
+              className="h-12 w-full sm:w-auto"
+              onClick={() =>
+                navigate({ to: "/carte/$code", params: { code: savedCode } })
+              }
+            >
+              <Smartphone className="size-5!" />
+              Accéder à ma carte
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                localStorage.removeItem("m5_saved_client_code");
+                setSavedCode(null);
+                setSavedLink(null);
+              }}
+            >
+              Changer de compte
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      {/* QR code d'inscription du salon */}
+      <div className="mt-6 rounded-3xl border border-primary bg-card/85 p-5 backdrop-blur-sm text-center">
+        <h3 className="font-display text-xl tracking-wide text-primary mb-3">
+          Nouveau client ?
+        </h3>
+        <p className="mt-2 text-sm text-muted-foreground">Scanne pour t'inscrire</p>
+        {inscriptionLink ? (
+          <div className="mx-auto mt-3 flex size-52 items-center justify-center rounded-2xl bg-white p-4">
+            <QRCodeSVG
+              value={inscriptionLink}
+              size={176}
+              level="M"
+              className="size-full"
+              title="QR code d'inscription M5 Barber"
+            />
+          </div>
+        ) : null}
+        <p className="mt-3 text-sm font-semibold text-primary">
+          M5 Barber — Inscription
+        </p>
+      </div>
 
       <form
         className="mt-7 rounded-3xl border border-foreground/25 bg-card/85 p-5 backdrop-blur-sm sm:p-7"
