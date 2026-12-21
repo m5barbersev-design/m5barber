@@ -57,6 +57,8 @@ function Inscription() {
         setError("Ce numéro ne semble pas valide. Vérifie-le.");
         return;
       }
+      // Mémorise le code de la carte sur ce téléphone.
+      localStorage.setItem("m5_saved_client_code", res.code);
       if (res.alreadyRegistered) toast.info("Tu as déjà une carte, la voici.");
       else if (referral.trim() && !res.referralApplied)
         toast.warning("Carte créée, mais ce code de parrainage est inconnu.");
