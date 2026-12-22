@@ -93,7 +93,14 @@ describe("ouverture dans WhatsApp Business", () => {
     expect(link).toContain("text=Salut%20Amadou");
     expect(link).toContain(encodeURIComponent(normal));
   });
-  it("garde le lien habituel sur iPhone, où l'application ne peut pas être imposée", () => {
-    expect(salonWhatsappLink("22370123456", "Salut Amadou", { business: true, userAgent: iphone })).toBe(normal);
+  it("ouvre WhatsApp Business sur iPhone avec le numéro et le message", () => {
+    expect(salonWhatsappLink("22370123456", "Salut Amadou", { business: true, userAgent: iphone })).toBe(
+      "whatsapp://send?phone=22370123456&text=Salut%20Amadou",
+    );
+  });
+  it("garde le lien habituel sur iPhone quand le réglage est éteint, et sur ordinateur", () => {
+    expect(salonWhatsappLink("22370123456", "Salut Amadou", { business: false, userAgent: iphone })).toBe(normal);
+    const desktop = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36";
+    expect(salonWhatsappLink("22370123456", "Salut Amadou", { business: true, userAgent: desktop })).toBe(normal);
   });
 });

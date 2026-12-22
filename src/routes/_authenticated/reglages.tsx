@@ -176,8 +176,8 @@ function SettingsPage() {
               <Switch id="whatsapp_business" checked={business} onCheckedChange={setBusiness} />
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              Sur un téléphone Android, les boutons « Relancer » et « Carte » ouvrent directement WhatsApp Business, avec le
-              message déjà écrit. Sur iPhone, le téléphone choisit lui-même l'application.
+              Sur le téléphone du salon, les boutons « Relancer » et « Carte » ouvrent directement WhatsApp Business, avec
+              le numéro du client et le message déjà écrits.
             </p>
           </div>
           <Button type="submit" size="lg" className="h-12 w-full text-base" disabled={save.isPending}>

@@ -73,11 +73,17 @@ export function isAndroid(userAgent: string): boolean {
   return /android/i.test(userAgent);
 }
 
+export function isIOS(userAgent: string): boolean {
+  return /iphone|ipad|ipod/i.test(userAgent);
+}
+
 /**
  * Link the salon uses to write to a customer. With the WhatsApp Business
  * setting on, an Android phone is sent straight to the Business app (it falls
- * back to the normal link when that app is missing). Other phones cannot be
- * told which of the two apps to open, so they keep the normal link.
+ * back to the normal link when that app is missing). On an iPhone holding both
+ * apps, the wa.me link opens WhatsApp Messenger while the whatsapp:// link
+ * opens WhatsApp Business, so the setting switches to that one. Other devices
+ * keep the normal link.
  */
 export function salonWhatsappLink(
   phone: string | null,
@@ -85,11 +91,16 @@ export function salonWhatsappLink(
   options: { business: boolean; userAgent: string },
 ): string {
   const normal = whatsappLink(phone, text);
-  if (!options.business || !phone || !isAndroid(options.userAgent)) return normal;
-  return (
-    `intent://send?phone=${phone}&text=${encodeURIComponent(text)}` +
-    `#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url=${encodeURIComponent(normal)};end`
-  );
+  if (!options.business || !phone) return normal;
+  const query = `phone=${phone}&text=${encodeURIComponent(text)}`;
+  if (isAndroid(options.userAgent)) {
+    return (
+      `intent://send?${query}` +
+      `#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url=${encodeURIComponent(normal)};end`
+    );
+  }
+  if (isIOS(options.userAgent)) return `whatsapp://send?${query}`;
+  return normal;
 }
 
 export function lastVisitLabel(
