@@ -46,7 +46,6 @@ function Index() {
   const [notFound, setNotFound] = useState(false);
   const [savedCode, setSavedCode] = useState<string | null>(null);
   const [savedLink, setSavedLink] = useState<string | null>(null);
-  const [inscriptionLink, setInscriptionLink] = useState<string | null>(null);
   const find = useServerFn(findCardByPhone);
   const lookup = useMutation({
     mutationFn: (value: string) => find({ data: { phone: value } }),
@@ -63,7 +62,6 @@ function Index() {
       setSavedCode(code);
       setSavedLink(`${window.location.origin}/admin?client=${encodeURIComponent(code)}`);
     }
-    setInscriptionLink(`${window.location.origin}/inscription`);
   }, []);
 
   return (
@@ -115,28 +113,6 @@ function Index() {
           </div>
         </div>
       ) : null}
-
-      {/* QR code d'inscription du salon */}
-      <div className="mt-6 rounded-3xl border border-primary bg-card/85 p-5 backdrop-blur-sm text-center">
-        <h3 className="font-display text-xl tracking-wide text-primary mb-3">
-          Nouveau client ?
-        </h3>
-        <p className="mt-2 text-sm text-muted-foreground">Scanne pour t'inscrire</p>
-        {inscriptionLink ? (
-          <div className="mx-auto mt-3 flex size-52 items-center justify-center rounded-2xl bg-white p-4">
-            <QRCodeSVG
-              value={inscriptionLink}
-              size={176}
-              level="M"
-              className="size-full"
-              title="QR code d'inscription M5 Barber"
-            />
-          </div>
-        ) : null}
-        <p className="mt-3 text-sm font-semibold text-primary">
-          M5 Barber — Inscription
-        </p>
-      </div>
 
       <form
         className="mt-7 rounded-3xl border border-foreground/25 bg-card/85 p-5 backdrop-blur-sm sm:p-7"

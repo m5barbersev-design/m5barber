@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { CheckCheck, Gift, LogOut, MessageCircle, Plus, Search, Send, Settings as SettingsIcon, UserPlus } from "lucide-react";
+import { CheckCheck, Gift, LogOut, MessageCircle, Plus, ScanLine, Search, Send, Settings as SettingsIcon, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { PoleStripe } from "@/components/brand";
+import { QrScannerDialog } from "@/components/qr-scanner";
 import { CustomerDialog } from "@/components/customer-dialog";
 import { RouteError, RouteNotFound } from "@/components/route-states";
 import { SalonDashboard } from "@/components/salon-dashboard";
@@ -50,6 +51,7 @@ import {
   salonWhatsappLink,
 } from "@/lib/loyalty";
 import { isValidPhone, normalizePhone } from "@/lib/phone";
+import { parseScannedCode } from "@/lib/scan";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -121,6 +123,7 @@ function AdminPage() {
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["admin"] });
@@ -155,6 +158,31 @@ function AdminPage() {
     },
     onError: (e) => toast.error(errorText(e)),
   });
+
+  // A scanned card gets its stamp straight away; the list then shows that
+  // customer, so a free cut can be offered or the stamp undone.
+  const scan = useMutation({
+    mutationFn: async (code: string) => {
+      const { data, error } = await supabase.from("customers").select("id").eq("card_code", code).maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!data) throw new Error("CUSTOMER_NOT_FOUND");
+      return data.id;
+    },
+    onSuccess: (id, code) => {
+      setInput(code);
+      stamp.mutate(id);
+    },
+    onError: (e) => toast.error(errorText(e)),
+  });
+  const onScan = (text: string) => {
+    const code = parseScannedCode(text);
+    if (!code) {
+      toast.error("Ce QR code n'est pas une carte du salon.");
+      return;
+    }
+    setScanning(false);
+    scan.mutate(code);
+  };
 
   const redeem = useMutation({
     mutationFn: async (id: string) => {
@@ -344,14 +372,28 @@ function AdminPage() {
         )}
       </main>
 
-      <Button
-        size="lg"
-        className="fixed bottom-5 right-5 h-14 rounded-full px-5 text-base shadow-gold"
-        onClick={() => setAdding(true)}
-      >
-        <UserPlus />
-        Ajouter
-      </Button>
+      <div className="fixed inset-x-0 bottom-5 z-10 mx-auto grid w-full max-w-xl grid-cols-[minmax(0,1fr)_auto] gap-2 px-4">
+        <Button
+          size="lg"
+          className="h-14 rounded-full px-5 text-base shadow-gold"
+          onClick={() => setScanning(true)}
+          disabled={scan.isPending}
+        >
+          <ScanLine />
+          Scanner un client
+        </Button>
+        <Button
+          size="lg"
+          variant="secondary"
+          className="h-14 rounded-full px-5 text-base"
+          onClick={() => setAdding(true)}
+        >
+          <UserPlus />
+          Ajouter
+        </Button>
+      </div>
+
+      <QrScannerDialog open={scanning} onOpenChange={setScanning} onScan={onScan} />
 
       <AddCustomerDialog
         open={adding}
