@@ -116,3 +116,75 @@ export async function registerCustomer(input: {
     referralApplied: data.referred_by !== null,
   };
 }
+
+export type Booking = { appointment: { startsAt: string } | null; openDays: number[] };
+export type Slot = { startsAt: string; free: boolean };
+export type BookResult =
+  | { ok: true; startsAt: string }
+  | { ok: false; error: "taken" | "already" | "invalid" | "card" };
+
+async function customerIdByCode(code: string): Promise<string | null> {
+  const { data, error } = await supabaseAdmin
+    .from("customers")
+    .select("id")
+    .eq("card_code", code.trim().toUpperCase())
+    .maybeSingle();
+  if (error) throw new Error(`Card lookup failed: ${error.message}`);
+  return data?.id ?? null;
+}
+
+/** The upcoming appointment of one card, and the days the salon takes bookings. */
+export async function fetchBooking(code: string): Promise<Booking | null> {
+  const id = await customerIdByCode(code);
+  if (!id) return null;
+  const [settings, appointment] = await Promise.all([
+    supabaseAdmin.from("settings").select("booking_open_days").limit(1).single(),
+    supabaseAdmin
+      .from("appointments")
+      .select("starts_at")
+      .eq("customer_id", id)
+      .eq("status", "booked")
+      .gt("ends_at", new Date().toISOString())
+      .order("starts_at")
+      .limit(1),
+  ]);
+  if (settings.error) throw new Error(`Settings unavailable: ${settings.error.message}`);
+  if (appointment.error) throw new Error(`Appointment lookup failed: ${appointment.error.message}`);
+  const next = appointment.data[0];
+  return {
+    appointment: next ? { startsAt: next.starts_at } : null,
+    openDays: settings.data.booking_open_days,
+  };
+}
+
+/** Slots of one day with whether each is still free: never who booked them. */
+export async function fetchSlots(day: string): Promise<Slot[]> {
+  const { data, error } = await supabaseAdmin.rpc("booking_slots", { _day: day });
+  if (error) throw new Error(`Slots unavailable: ${error.message}`);
+  const rows = (data ?? []) as unknown as { starts_at: string; free: boolean }[];
+  return rows.map((r) => ({ startsAt: r.starts_at, free: r.free }));
+}
+
+export async function bookSlot(code: string, startsAt: string): Promise<BookResult> {
+  const id = await customerIdByCode(code);
+  if (!id) return { ok: false, error: "card" };
+  const { data, error } = await supabaseAdmin.rpc("book_appointment", {
+    _customer_id: id,
+    _starts_at: startsAt,
+  });
+  if (error) {
+    if (error.message.includes("SLOT_TAKEN")) return { ok: false, error: "taken" };
+    if (error.message.includes("ALREADY_BOOKED")) return { ok: false, error: "already" };
+    if (error.message.includes("SLOT_INVALID")) return { ok: false, error: "invalid" };
+    throw new Error(`Booking failed: ${error.message}`);
+  }
+  return { ok: true, startsAt: data.starts_at };
+}
+
+export async function cancelBooking(code: string): Promise<{ ok: boolean }> {
+  const id = await customerIdByCode(code);
+  if (!id) return { ok: false };
+  const { error } = await supabaseAdmin.rpc("cancel_appointment", { _customer_id: id });
+  if (error) throw new Error(`Cancel failed: ${error.message}`);
+  return { ok: true };
+}

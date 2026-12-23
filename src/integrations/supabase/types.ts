@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      appointments: {
+        Row: {
+          created_at: string
+          customer_id: string
+          ends_at: string
+          id: string
+          starts_at: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          customer_id: string
+          ends_at: string
+          id?: string
+          starts_at: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string
+          ends_at?: string
+          id?: string
+          starts_at?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointments_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customers: {
         Row: {
           card_code: string
@@ -73,6 +109,11 @@ export type Database = {
       }
       settings: {
         Row: {
+          booking_capacity: number
+          booking_close_time: string
+          booking_open_days: number[]
+          booking_open_time: string
+          booking_slot_minutes: number
           default_country_code: string
           id: boolean
           referral_bonus: number
@@ -86,6 +127,11 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          booking_capacity?: number
+          booking_close_time?: string
+          booking_open_days?: number[]
+          booking_open_time?: string
+          booking_slot_minutes?: number
           default_country_code?: string
           id?: boolean
           referral_bonus?: number
@@ -98,6 +144,11 @@ export type Database = {
           whatsapp_business?: boolean
         }
         Update: {
+          booking_capacity?: number
+          booking_close_time?: string
+          booking_open_days?: number[]
+          booking_open_time?: string
+          booking_slot_minutes?: number
           default_country_code?: string
           id?: boolean
           referral_bonus?: number
@@ -182,6 +233,25 @@ export type Database = {
     }
     Functions: {
       add_stamp: { Args: { _customer_id: string }; Returns: Json }
+      book_appointment: {
+        Args: { _customer_id: string; _starts_at: string }
+        Returns: {
+          created_at: string
+          customer_id: string
+          ends_at: string
+          id: string
+          starts_at: string
+          status: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "appointments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      booking_slots: { Args: { _day: string }; Returns: Json }
+      cancel_appointment: { Args: { _customer_id: string }; Returns: number }
       create_customer: {
         Args: { _first_name: string; _phone: string; _referral_code?: string }
         Returns: {

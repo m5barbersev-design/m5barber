@@ -2,9 +2,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import {
+  bookSlot,
+  cancelBooking,
+  fetchBooking,
   fetchCardByCode,
   fetchCardCodeByPhone,
   fetchSalon,
+  fetchSlots,
   registerCustomer,
 } from "./public.server";
 
@@ -32,3 +36,23 @@ export const register = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data }) => registerCustomer(data));
+
+const cardCode = z.string().trim().min(4).max(12);
+
+// Booking is tied to one card code, like the card itself: a customer sees
+// only their own appointment, and for the others only whether a slot is free.
+export const getBooking = createServerFn({ method: "GET" })
+  .inputValidator((d) => z.object({ code: cardCode }).parse(d))
+  .handler(async ({ data }) => fetchBooking(data.code));
+
+export const getSlots = createServerFn({ method: "GET" })
+  .inputValidator((d) => z.object({ day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).parse(d))
+  .handler(async ({ data }) => fetchSlots(data.day));
+
+export const bookAppointment = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ code: cardCode, startsAt: z.iso.datetime({ offset: true }) }).parse(d))
+  .handler(async ({ data }) => bookSlot(data.code, data.startsAt));
+
+export const cancelAppointment = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ code: cardCode }).parse(d))
+  .handler(async ({ data }) => cancelBooking(data.code));

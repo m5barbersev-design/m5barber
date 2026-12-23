@@ -4,14 +4,14 @@ import type { AdminTab } from "@/lib/admin";
 
 // The tab union is the contract between the admin route's validateSearch and
 // the queries it enables. Keep this list in sync (no runtime DB needed).
-const VALID_TABS = ["clients", "relance", "tableau-de-bord"] as const satisfies readonly AdminTab[];
+const VALID_TABS = ["clients", "relance", "rdv", "tableau-de-bord"] as const satisfies readonly AdminTab[];
 
 function parseTab(value: unknown): AdminTab | undefined {
   return VALID_TABS.find((tab) => tab === value);
 }
 
 describe("onglets de l'espace salon", () => {
-  it("accepte les trois onglets", () => {
+  it("accepte les quatre onglets", () => {
     expect(VALID_TABS.map(parseTab)).toEqual(VALID_TABS);
   });
 

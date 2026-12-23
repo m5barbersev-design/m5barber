@@ -43,6 +43,13 @@
       "when": 1797881260533,
       "tag": "0005_settings_whatsapp_business",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798053965456,
+      "tag": "0006_appointments_booking",
+      "breakpoints": true
     }
   ]
 }

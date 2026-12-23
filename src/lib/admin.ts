@@ -11,7 +11,7 @@ import { MAX_REMINDERS, SECOND_REMINDER_DAYS, reminderCutoff } from "./loyalty";
 export type Customer = Tables<"customers">;
 export type Settings = Tables<"settings">;
 export type Visit = Tables<"visits">;
-export type AdminTab = "clients" | "relance" | "tableau-de-bord";
+export type AdminTab = "clients" | "relance" | "rdv" | "tableau-de-bord";
 
 // Both conditions must hold: absent long enough, and either not reminded for
 // this absence or waiting for the second and last reminder.
@@ -63,7 +63,7 @@ export const customersQuery = (q: string, tab: AdminTab, reminderDays: number) =
     },
   });
 
-export type Stats = { customers: number; due: number; referrals: number; visits30: number };
+export type Stats = { customers: number; due: number; referrals: number; visits30: number; appointments: number };
 
 export const statsQuery = (reminderDays: number) =>
   queryOptions({
@@ -72,7 +72,7 @@ export const statsQuery = (reminderDays: number) =>
       const count = () => supabase.from("customers").select("id", { count: "exact", head: true });
       const since = reminderCutoff(30, new Date());
       const [absent, notReminded] = dueFilters(reminderDays);
-      const [all, due, referrals, visits] = await Promise.all([
+      const [all, due, referrals, visits, appointments] = await Promise.all([
         count(),
         count().or(absent).or(notReminded),
         count().not("referred_by", "is", null),
@@ -81,14 +81,20 @@ export const statsQuery = (reminderDays: number) =>
           .select("id", { count: "exact", head: true })
           .eq("kind", "visit")
           .gte("created_at", since),
+        supabase
+          .from("appointments")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "booked")
+          .gt("ends_at", new Date().toISOString()),
       ]);
-      const failed = [all, due, referrals, visits].find((r) => r.error);
+      const failed = [all, due, referrals, visits, appointments].find((r) => r.error);
       if (failed?.error) throw new Error(failed.error.message);
       return {
         customers: all.count ?? 0,
         due: due.count ?? 0,
         referrals: referrals.count ?? 0,
         visits30: visits.count ?? 0,
+        appointments: appointments.count ?? 0,
       };
     },
   });
@@ -131,6 +137,29 @@ export const dashboardQuery = queryOptions({
     const { data, error } = await supabase.rpc("salon_dashboard");
     if (error) throw new Error(error.message);
     return data as unknown as Dashboard;
+  },
+});
+
+export type Appointment = {
+  id: string;
+  starts_at: string;
+  customer: { id: string; first_name: string; phone: string; card_code: string };
+};
+
+/** Upcoming appointments, soonest first. */
+export const appointmentsQuery = queryOptions({
+  queryKey: ["admin", "appointments"],
+  queryFn: async (): Promise<Appointment[]> => {
+    const { data, error } = await supabase
+      .from("appointments")
+      .select("id, starts_at, customer:customers(id, first_name, phone, card_code)")
+      .eq("status", "booked")
+      .gt("ends_at", new Date().toISOString())
+      .order("starts_at")
+      .order("id")
+      .limit(200);
+    if (error) throw new Error(error.message);
+    return data;
   },
 });
 
