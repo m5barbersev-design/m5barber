@@ -17,6 +17,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedReglagesRouteImport } from './routes/_authenticated/reglages'
 import { Route as CarteCodeRouteImport } from './routes/carte.$code'
+import { Route as RendezVousCodeRouteImport } from './routes/rendez-vous.$code'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -57,6 +58,11 @@ const CarteCodeRoute = CarteCodeRouteImport.update({
   path: '/carte/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RendezVousCodeRoute = RendezVousCodeRouteImport.update({
+  id: '/rendez-vous/$code',
+  path: '/rendez-vous/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -66,6 +72,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRoute
   '/reglages': typeof AuthenticatedReglagesRoute
   '/carte/$code': typeof CarteCodeRoute
+  '/rendez-vous/$code': typeof RendezVousCodeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -75,6 +82,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminRoute
   '/reglages': typeof AuthenticatedReglagesRoute
   '/carte/$code': typeof CarteCodeRoute
+  '/rendez-vous/$code': typeof RendezVousCodeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -86,6 +94,7 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/reglages': typeof AuthenticatedReglagesRoute
   '/carte/$code': typeof CarteCodeRoute
+  '/rendez-vous/$code': typeof RendezVousCodeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -97,6 +106,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/reglages'
     | '/carte/$code'
+    | '/rendez-vous/$code'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -106,6 +116,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/reglages'
     | '/carte/$code'
+    | '/rendez-vous/$code'
   id:
     | '__root__'
     | '/'
@@ -116,6 +127,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/reglages'
     | '/carte/$code'
+    | '/rendez-vous/$code'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -125,6 +137,7 @@ export interface RootRouteChildren {
   InscriptionRoute: typeof InscriptionRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   CarteCodeRoute: typeof CarteCodeRoute
+  RendezVousCodeRoute: typeof RendezVousCodeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -185,6 +198,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CarteCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/rendez-vous/$code': {
+      id: '/rendez-vous/$code'
+      path: '/rendez-vous/$code'
+      fullPath: '/rendez-vous/$code'
+      preLoaderRoute: typeof RendezVousCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -208,6 +228,7 @@ const rootRouteChildren: RootRouteChildren = {
   InscriptionRoute: InscriptionRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   CarteCodeRoute: CarteCodeRoute,
+  RendezVousCodeRoute: RendezVousCodeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

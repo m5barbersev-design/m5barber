@@ -50,6 +50,13 @@
       "when": 1798053965456,
       "tag": "0006_appointments_booking",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798291957954,
+      "tag": "0007_validate_booking_settings",
+      "breakpoints": true
     }
   ]
 }

@@ -34,3 +34,5 @@ use the editor.
 - Loyalty rules that change stamps or free cuts (add stamp, redeem, undo, sign-up) live in Postgres functions called with `rpc`, never as read-then-write code in the app. Why: two taps or two phones must not double-count.
 - Customers have no account: public pages (`/`, `/inscription`, `/carte/$code`) read and write only through the server functions in `src/lib/public.functions.ts`, which return one card's fields. Tables have no anonymous access. Why: the customer list must never be readable from the browser.
 - The salon space lives under `src/routes/_authenticated/` and reads with the browser client as the signed-in user; access is the `admin` role in `user_roles` (the first account created gets it). Why: one gate, enforced by the database.
+
+- Appointments are booked atomically through `book_appointment`, with opening hours interpreted in Africa/Bamako; public access uses card-scoped server functions and salon access uses the existing admin gate. Why: one capacity check across phones, without exposing the appointment list to customers.

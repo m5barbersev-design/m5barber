@@ -8,6 +8,7 @@ import { PoleStripe } from "@/components/brand";
 import { QrScannerDialog } from "@/components/qr-scanner";
 import { CustomerDialog } from "@/components/customer-dialog";
 import { RouteError, RouteNotFound } from "@/components/route-states";
+import { SalonAppointments } from "@/components/salon-appointments";
 import { SalonDashboard } from "@/components/salon-dashboard";
 import {
   AlertDialog,
@@ -58,7 +59,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
   validateSearch: (s: Record<string, unknown>): { q?: string; tab?: AdminTab } => {
     // A scanned customer QR code opens /admin?client=<card code>: it becomes the search.
     const q = typeof s["client"] === "string" && s["client"] ? s["client"] : s["q"];
-    const tab = s["tab"] === "relance" || s["tab"] === "tableau-de-bord" ? s["tab"] : undefined;
+    const tab = s["tab"] === "relance" || s["tab"] === "rdv" || s["tab"] === "tableau-de-bord" ? s["tab"] : undefined;
     return {
       ...(typeof q === "string" && q ? { q: q.slice(0, 60) } : {}),
       ...(tab ? { tab } : {}),
@@ -116,7 +117,7 @@ function AdminPage() {
     return () => clearTimeout(t);
   }, [input, navigate]);
 
-  const customers = useQuery(customersQuery(search.q ?? "", tab, settings.reminder_days));
+  const customers = useQuery({ ...customersQuery(search.q ?? "", tab, settings.reminder_days), enabled: tab !== "rdv" });
   const stats = useQuery(statsQuery(settings.reminder_days));
   // Only loaded when the dashboard tab is open: the RPC does heavier aggregation.
   const dashboard = useQuery({ ...dashboardQuery, enabled: tab === "tableau-de-bord" });
@@ -280,11 +281,12 @@ function AdminPage() {
               onChange={(e) => setInput(e.target.value)}
             />
           </div>
-          <div className="mt-3 grid grid-cols-3 gap-2" role="tablist">
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4" role="tablist">
             {(
               [
                 ["clients", "Clients", stats.data?.customers],
                 ["relance", "À relancer", stats.data?.due],
+                ["rdv", "Rendez-vous", stats.data?.appointments],
                 ["tableau-de-bord", "Tableau de bord", undefined],
               ] as const
             ).map(([key, label, count]) => (
@@ -308,7 +310,7 @@ function AdminPage() {
       </header>
 
       <main className="mx-auto w-full max-w-xl px-4 pt-4">
-        {tab === "tableau-de-bord" ? (
+        {tab === "rdv" ? <SalonAppointments settings={settings} onOpenCustomer={(code) => { setInput(code); void qrNavigate({ to: "/admin", search: { q: code } }); }} /> : tab === "tableau-de-bord" ? (
           dashboard.isPending ? (
             <p className="mt-8 text-center text-sm text-muted-foreground">Chargement du tableau de bord…</p>
           ) : dashboard.isError ? (

@@ -1,3 +1,6 @@
+import { notifyOwner } from "@lovable.dev/email-js";
+
+import { appointmentLabel } from "./booking";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 import { isValidPhone, normalizePhone, phoneCandidates } from "./phone";
@@ -165,7 +168,7 @@ export async function fetchSlots(day: string): Promise<Slot[]> {
   return rows.map((r) => ({ startsAt: r.starts_at, free: r.free }));
 }
 
-export async function bookSlot(code: string, startsAt: string): Promise<BookResult> {
+export async function bookSlot(code: string, startsAt: string, trap: string): Promise<BookResult> {
   const id = await customerIdByCode(code);
   if (!id) return { ok: false, error: "card" };
   const { data, error } = await supabaseAdmin.rpc("book_appointment", {
@@ -177,6 +180,13 @@ export async function bookSlot(code: string, startsAt: string): Promise<BookResu
     if (error.message.includes("ALREADY_BOOKED")) return { ok: false, error: "already" };
     if (error.message.includes("SLOT_INVALID")) return { ok: false, error: "invalid" };
     throw new Error(`Booking failed: ${error.message}`);
+  }
+  if (!trap) {
+    const { data: customer } = await supabaseAdmin.from("customers").select("first_name, phone").eq("id", id).single();
+    await notifyOwner(
+      { subject: "M5 Barber — Nouveau rendez-vous", text: `Un rendez-vous vient d'être réservé chez M5 Barber.\n\n${appointmentLabel(data.starts_at)}\nClient : ${customer?.first_name ?? "Client"}\nWhatsApp : +${customer?.phone ?? ""}\n\nOuvre l'onglet Rendez-vous de ton espace salon pour le retrouver.\nhttps://m5barber.lovable.app/admin?tab=rdv` },
+      { apiKey: process.env["LOVABLE_API_KEY"], idempotencyKey: `m5-booking-${data.id}` },
+    );
   }
   return { ok: true, startsAt: data.starts_at };
 }

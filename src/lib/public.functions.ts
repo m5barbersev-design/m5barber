@@ -50,8 +50,8 @@ export const getSlots = createServerFn({ method: "GET" })
   .handler(async ({ data }) => fetchSlots(data.day));
 
 export const bookAppointment = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ code: cardCode, startsAt: z.iso.datetime({ offset: true }) }).parse(d))
-  .handler(async ({ data }) => bookSlot(data.code, data.startsAt));
+  .inputValidator((d) => z.object({ code: cardCode, startsAt: z.iso.datetime({ offset: true }), trap: z.string().max(200).default("") }).parse(d))
+  .handler(async ({ data }) => bookSlot(data.code, data.startsAt, data.trap));
 
 export const cancelAppointment = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ code: cardCode }).parse(d))

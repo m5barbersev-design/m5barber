@@ -5,6 +5,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { BookingSettings } from "@/components/booking-settings";
 import { PoleStripe } from "@/components/brand";
 import { RouteError, RouteNotFound } from "@/components/route-states";
 import { Button } from "@/components/ui/button";
@@ -130,6 +131,8 @@ function SettingsPage() {
             </Button>
           </div>
         </section>
+
+        <BookingSettings settings={settings} />
 
         <form
           className="mt-5 space-y-4 rounded-2xl border border-border bg-card p-5 print:hidden"

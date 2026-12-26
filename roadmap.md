@@ -1,5 +1,13 @@
 # Roadmap M5
 
+## Prise de rendez-vous
+- [x] Réservation depuis la carte client, annulation et protection contre les doubles réservations.
+- [x] Onglet Rendez-vous du salon, contact WhatsApp et horaires configurables dans Réglages.
+- [ ] Vérifier les parcours client et salon et les règles de réservation.
+- [ ] Confirmer l'envoi du signalement par e-mail au propriétaire.
+- [ ] Horaires, durée et nombre de fauteuils définitifs : en attente des réponses du gérant.
+
+
 ## Avant publication (sécurité)
 - Désactiver les inscriptions publiques dans Supabase : Authentication → Providers → Email → décocher « Allow new users to sign up ». Les comptes du salon sont créés par invitation depuis le dashboard Supabase, jamais depuis la page `/auth`.
 - Inviter le compte du gérant depuis Supabase (Authentication → Invite user). Le premier compte créé reçoit le rôle `admin` via le trigger `handle_new_user`.

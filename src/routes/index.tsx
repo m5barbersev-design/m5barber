@@ -1,7 +1,7 @@
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ChevronRight, Plus, Scissors, Smartphone } from "lucide-react";
+import { CalendarDays, ChevronRight, Plus, Scissors, Smartphone } from "lucide-react";
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 
@@ -99,6 +99,7 @@ function Index() {
               <Smartphone className="size-5!" />
               Accéder à ma carte
             </Button>
+            <Button asChild variant="outline" size="lg" className="h-12"><Link to="/rendez-vous/$code" params={{ code: savedCode }}><CalendarDays />Prendre rendez-vous</Link></Button>
             <Button
               variant="outline"
               size="sm"
@@ -151,6 +152,7 @@ function Index() {
       </form>
 
       <div className="mt-8 text-center">
+        <p className="mb-4 text-sm text-muted-foreground">Pour prendre rendez-vous, retrouve ou crée ta carte de fidélité.</p>
         <p className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-sm text-muted-foreground">
           <span aria-hidden="true" className="h-px bg-border" />
           Pas encore de carte ?

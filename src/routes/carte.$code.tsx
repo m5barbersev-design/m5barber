@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
-import { Copy, MessageCircle } from "lucide-react";
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { CalendarDays, Copy, MessageCircle } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -90,6 +90,8 @@ function CardPage() {
           </div>
         </StampCard>
       </div>
+
+      <Button asChild size="lg" className="mt-5 h-14 w-full text-base"><Link to="/rendez-vous/$code" params={{ code }}><CalendarDays />Prendre rendez-vous</Link></Button>
 
       <section className="mt-5 rounded-3xl border border-foreground/25 bg-card/90 p-5 backdrop-blur-sm">
         <h2 className="font-display text-2xl tracking-wide">Parraine un ami</h2>
